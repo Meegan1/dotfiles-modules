@@ -31,8 +31,6 @@
 
           pkgs.nixd
 
-          (pkgs.callPackage ../_packages/gwctl.nix { })
-
           pkgs._1password-cli
           pkgs.age
           pkgs.awscli
