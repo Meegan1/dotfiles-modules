@@ -1,0 +1,23 @@
+colourscheme --url https://raw.githubusercontent.com/dracula/tridactyl/main/dracula.css dracula
+
+bind d tabclose
+bind D winclose
+
+bind J tabnext
+bind K tabprev
+
+bind i mode ignore
+
+bind / fillcmdline find
+bind ? fillcmdline find --reverse
+bind n findnext --search-from-view
+bind N findnext --search-from-view --reverse
+bind <c-l> nohlsearch
+
+bind yi hint -JFc img,svg e => { if (e.tagName.toLowerCase() === "img") { tri.excmds.yank(tri.urlutils.getAbsoluteURL(e.src)); } else if (e.tagName.toLowerCase() === "svg") { tri.excmds.yank(e.outerHTML); } }
+
+bind p pin
+
+# Next, Previous selections
+bind --mode=ex <C-n> ex.next_completion
+bind --mode=ex <C-p> ex.prev_completion
