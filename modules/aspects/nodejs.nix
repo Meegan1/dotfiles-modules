@@ -7,9 +7,13 @@
         ...
       }:
       {
-        home.packages = [
-          pkgs.nodejs_22
-        ];
+        home.packages =
+          with pkgs;
+          [
+            nodejs_22
+            yarn
+            pnpm
+          ];
 
         home.sessionPath = [
           "${config.home.homeDirectory}/.npm-packages/bin"

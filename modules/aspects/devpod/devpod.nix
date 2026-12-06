@@ -1,31 +1,34 @@
 {
   dotfiles-modules.devpod = {
     homeManager =
+      { pkgs, lib, ... }:
       {
-        pkgs,
-        ...
-      }:
-      {
-        home.packages = with pkgs; [
-          (writeShellApplication {
-            name = "nvim-devpod";
+        home.packages = with pkgs;
+          [
+            devpod
 
-            runtimeInputs = [
-              devpod
-            ];
+            (writeShellApplication {
+              name = "nvim-devpod";
 
-            text = builtins.readFile ./scripts/nvim-devpod.sh;
-          })
-          (writeShellApplication {
-            name = "nvim-devcontainer-json";
+              runtimeInputs = [
+                devpod
+              ];
 
-            runtimeInputs = [
-              jq
-            ];
+              text = builtins.readFile ./scripts/nvim-devpod.sh;
+            })
+            (writeShellApplication {
+              name = "nvim-devcontainer-json";
 
-            text = builtins.readFile ./scripts/nvim-devcontainer-json.sh;
-          })
-        ];
+              runtimeInputs = [
+                jq
+              ];
+
+              text = builtins.readFile ./scripts/nvim-devcontainer-json.sh;
+            })
+          ]
+          ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+            devpod-desktop
+          ];
       };
   };
 }

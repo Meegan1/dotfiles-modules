@@ -1,13 +1,12 @@
 {
   dotfiles-modules.ollama = {
     homeManager =
-      {
-        pkgs,
-        ...
-      }:
+      { pkgs, ... }:
       {
         home.packages = with pkgs; [
-          ollama
+          (ollama.override (
+            pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux { acceleration = "cuda"; }
+          ))
         ];
       };
   };

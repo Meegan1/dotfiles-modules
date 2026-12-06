@@ -16,6 +16,9 @@
       );
 
       programs.git.settings = {
+        init = {
+          defaultBranch = "main";
+        };
         wt = {
           basedir = "../";
         };

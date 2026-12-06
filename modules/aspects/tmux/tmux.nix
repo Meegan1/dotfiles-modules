@@ -39,6 +39,10 @@
             set -g extended-keys on
             set -g allow-passthrough on
 
+            # kitty keyboard protocol support
+            set -as terminal-features '*:kitkeys:clipboard'
+            set -as terminal-features 'tmux*:extkeys'
+
             # Ensure escape time is 0 to avoid delay in key bindings
             set -s escape-time 0
 
