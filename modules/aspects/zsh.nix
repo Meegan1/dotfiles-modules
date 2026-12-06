@@ -11,10 +11,9 @@
           enable = true;
           dotDir = "${config.home.homeDirectory}/.config/zsh";
           shellAliases = {
-            nix = "noglob nix";
-            switch = lib.mkDefault "noglob sudo darwin-rebuild switch --flake ~/dotfiles#macos";
-            garbage-collect = "noglob nix-collect-garbage -d";
-            update = "noglob nix flake update --flake ~/dotfiles";
+            nix = lib.mkDefault "noglob nix";
+            garbage-collect = lib.mkDefault "noglob nix-collect-garbage -d";
+            update = lib.mkDefault "noglob nix flake update --flake ~/dotfiles";
           };
           enableCompletion = false;
           antidote = {

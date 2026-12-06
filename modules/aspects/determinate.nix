@@ -1,5 +1,6 @@
 {
   inputs,
+  lib,
   ...
 }:
 let
@@ -11,26 +12,25 @@ let
     name = "determinate-nix";
     description = description;
 
-    darwin =
-      if inputs ? determinate then
-        {
-          imports = [ inputs.determinate.darwinModules.default ];
+    # Section bodies are lazy functions, so forcing them during flake-file
+    # generation is safe even before the consumer has the input; the
+    # module-level `flake-file.inputs` declaration below adds it.
+    darwin = { ... }: {
+      imports = [ inputs.determinate.darwinModules.default ];
 
-          determinateNix.enable = true;
-        }
-      else
-        throw "den: determinate-nix aspect requires inputs.determinate in your flake";
+      determinateNix.enable = true;
+    };
 
-    homeManager =
-      if inputs ? determinate then
-        {
-          imports = [ inputs.determinate.homeManagerModules.default ];
-
-        }
-      else
-        throw "den: determinate-nix aspect requires inputs.determinate in your flake";
+    homeManager = { ... }: {
+      imports = [ inputs.determinate.homeManagerModules.default ];
+    };
   };
 in
 {
+  # Declared at the module level so consumers get the input on their next
+  # `write-flake`; the aspect sections above contribute no config until it
+  # exists.
+  flake-file.inputs.determinate.url = lib.mkDefault "https://flakehub.com/f/DeterminateSystems/determinate/3";
+
   dotfiles-modules.determinate = determinate;
 }
