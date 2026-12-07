@@ -14,12 +14,29 @@
       };
     };
 
-    darwin = {
-      nix.settings = {
-        extra-substituters = [ "https://devenv.cachix.org" ];
-        extra-trusted-public-keys = [ "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=" ];
+    # Determinate-managed darwin hosts read their daemon settings from
+    # determinateNix.customSettings (nix.custom.conf); plain nix.settings
+    # alone never reaches the running daemon there, so the cache has to be
+    # configured in both places. Mirrors the niks3 aspect's own cache setup.
+    darwin =
+      {
+        dotfiles-modules,
+        host,
+        lib,
+        ...
+      }:
+      let
+        devenvCache = {
+          extra-substituters = [ "https://devenv.cachix.org" ];
+          extra-trusted-public-keys = [ "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=" ];
+        };
+      in
+      {
+        nix.settings = devenvCache;
+
+        determinateNix.customSettings =
+          lib.mkIf (host.hasAspect dotfiles-modules.determinate) devenvCache;
       };
-    };
 
     homeManager =
       { pkgs, ... }: # home-manager module args
