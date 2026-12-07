@@ -3,6 +3,9 @@
     homeManager = {
       programs.nushell = {
         enable = true;
+        # home-manager 26.11 flipped the default to true; keep the legacy
+        # behavior until adopting session variables deliberately.
+        loadSessionVariables = false;
         configFile.source = ./config.nu;
         extraConfig = ''
           let fish_completer = {|spans|
