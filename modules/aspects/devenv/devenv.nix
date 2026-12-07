@@ -1,4 +1,8 @@
-{ inputs, lib, ... }:
+{
+  inputs,
+  lib,
+  ...
+}:
 {
 
   # Do NOT override devenv's nixpkgs: devenv's CI builds its packages against
@@ -20,9 +24,8 @@
     # configured in both places. Mirrors the niks3 aspect's own cache setup.
     darwin =
       {
-        dotfiles-modules,
-        host,
         lib,
+        options,
         ...
       }:
       let
@@ -35,7 +38,7 @@
         nix.settings = devenvCache;
 
         determinateNix.customSettings =
-          lib.mkIf (host.hasAspect dotfiles-modules.determinate) devenvCache;
+          lib.mkIf (options ? determinateNix) devenvCache;
       };
 
     homeManager =
