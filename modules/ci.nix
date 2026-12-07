@@ -9,6 +9,9 @@
   den.aspects.canary = {
     includes = [
       dotfiles-modules.bash
+      # exercises devenv's patched-nixpkgs IFD on both platforms (the CI
+      # runners substitute it from devenv's cache when cross-evaluating)
+      dotfiles-modules.devenv
       dotfiles-modules.fzf
       dotfiles-modules.git
       dotfiles-modules.starship
