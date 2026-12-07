@@ -24,6 +24,9 @@
           ))
           rclone
           ngrok
+          # Dropped from the dissolved legacy aspect; carried for parity.
+          civo
+          shopify-cli
         ];
       };
   };

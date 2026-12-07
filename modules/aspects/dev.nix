@@ -23,6 +23,11 @@
           gitleaks
           imagemagick
           ghostscript
+          # Dropped from the dissolved legacy aspect; carried for parity.
+          mariadb.client
+          postgresql
+          nmap
+          semantic-release
         ];
       };
   };
