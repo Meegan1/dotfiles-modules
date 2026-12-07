@@ -25,6 +25,7 @@
       dotfiles-modules.cursor
       dotfiles-modules.qt
       dotfiles-modules.gtk
+      dotfiles-modules.hyprcap
     ];
 
     nixos =
@@ -93,10 +94,12 @@
           };
         };
 
-        home.packages = with pkgs; lib.optionals stdenv.hostPlatform.isLinux [
-          wl-clipboard
-          hyprshot
-        ];
+        home.packages =
+          with pkgs;
+          lib.optionals stdenv.hostPlatform.isLinux [
+            wl-clipboard
+            hyprshot
+          ];
 
         services.hyprpolkitagent.enable = true;
 
