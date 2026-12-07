@@ -13,6 +13,7 @@
             nodejs_22
             yarn
             pnpm
+            fnm
           ];
 
         home.sessionPath = [

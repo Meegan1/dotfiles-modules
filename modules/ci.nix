@@ -14,6 +14,7 @@
       dotfiles-modules.devenv
       dotfiles-modules.fzf
       dotfiles-modules.git
+      dotfiles-modules.kubernetes
       dotfiles-modules.starship
       dotfiles-modules.tldr
       dotfiles-modules.tmux

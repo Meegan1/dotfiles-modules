@@ -22,8 +22,9 @@ jobs:
         with:
           # devenv's package embeds a patched-nixpkgs IFD; cross-evaluating
           # the other platform's configs needs it substituted, not built.
-          extra-substituters: https://devenv.cachix.org
-          extra-trusted-public-keys: devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=
+          extra-conf: |
+            extra-substituters = https://devenv.cachix.org
+            extra-trusted-public-keys = devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=
       - uses: DeterminateSystems/magic-nix-cache-action@main
       - uses: actions/checkout@v5
       - run: nix flake metadata

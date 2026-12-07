@@ -24,10 +24,15 @@
       };
 
     darwin =
-      { ... }:
+      { pkgs, ... }:
       {
         imports = [
           inputs.sops-nix.darwinModules.sops
+        ];
+
+        environment.systemPackages = with pkgs; [
+          age
+          sops
         ];
       };
   };

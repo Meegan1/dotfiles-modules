@@ -3,9 +3,11 @@
     homeManager =
       { pkgs, lib, ... }:
       {
+        # darwin installs devpod via homebrew (see below)
         home.packages = with pkgs;
-          [
+          lib.optionals pkgs.stdenv.hostPlatform.isLinux [
             devpod
+            devpod-desktop
 
             (writeShellApplication {
               name = "nvim-devpod";
@@ -25,10 +27,16 @@
 
               text = builtins.readFile ./scripts/nvim-devcontainer-json.sh;
             })
-          ]
-          ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
-            devpod-desktop
           ];
+      };
+
+    darwin =
+      { ... }:
+      {
+        # homebrew comes via the nix-homebrew aspect
+        homebrew.casks = [
+          "devpod"
+        ];
       };
   };
 }

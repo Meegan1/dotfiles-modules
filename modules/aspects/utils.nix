@@ -7,5 +7,19 @@
         ripgrep
       ];
     };
+
+    darwin = { pkgs, ... }: {
+      environment.systemPackages = with pkgs; [
+        curl
+        wget
+        fd
+        ripgrep
+        tree
+        watch
+        pv
+        yq
+        ffmpeg
+      ];
+    };
   };
 }

@@ -3,10 +3,8 @@
   flake-file.inputs.nvim-flake.url = lib.mkDefault "github:meegan1/nvim-flake";
 
   dotfiles-modules.neovim = {
-    nixos = {
-      # Set default editor to nvim
-      environment.variables.EDITOR = "nvim";
-    };
+    # Set default editor to nvim on both OS classes
+    os.environment.variables.EDITOR = "nvim";
 
     homeManager =
       { config, ... }:
@@ -17,6 +15,8 @@
 
         home.sessionVariables = {
           ZK_NOTEBOOK_DIR = "${config.home.homeDirectory}/notes";
+          VISUAL = "nvim";
+          GIT_EDITOR = "nvim";
         };
       };
   };

@@ -1,5 +1,13 @@
 {
+  den,
+  ...
+}:
+{
   dotfiles-modules.podman = {
+    includes = [
+      (den.provides.unfree [ "orbstack" ])
+    ];
+
     hostModules.podman =
       { pkgs, ... }:
       {
@@ -49,10 +57,17 @@
         };
       };
 
-    darwin = {
-      # Forward ports from 80 to 8080 and from 443 to 8443
-      # for rootless podman containers
-      services.pfRedirect = {
+    darwin =
+      { pkgs, ... }:
+      {
+        # OrbStack is the macOS container runtime (unfree)
+        environment.systemPackages = with pkgs; [
+          orbstack
+        ];
+
+        # Forward ports from 80 to 8080 and from 443 to 8443
+        # for rootless podman containers
+        services.pfRedirect = {
         enable = false;
         rules = [
           {

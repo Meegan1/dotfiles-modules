@@ -7,6 +7,10 @@
 
       home.packages = with pkgs; [
         git-wt
+        gh
+        delta
+        git-filter-repo
+        lazygit
       ];
 
       programs.zsh.initContent = (
