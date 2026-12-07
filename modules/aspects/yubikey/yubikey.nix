@@ -64,14 +64,24 @@
           '';
         };
 
-        config = lib.mkIf (cfg.enableSudoYubikey) {
-          environment.systemPackages = [ pkgs.pam_u2f ];
-          environment.etc."pam.d/sudo_local".text = lib.mkOrder 500 ''
-            # YubiKey U2F for sudo (user mapping file)
-            # "cue" prints a prompt; "nouserok" allows users without u2f_keys to fall back to password
-            auth       sufficient     ${pkgs.pam_u2f}/lib/security/pam_u2f.so authfile=.config/Yubico/u2f_keys cue nouserok
-          '';
-        };
+        # Tooling for editing sops secrets addressed to YubiKeys, matching
+        # what the nixos section installs.
+        config = lib.mkMerge [
+          {
+            environment.systemPackages = with pkgs; [
+              yubikey-manager
+              age-plugin-yubikey
+            ];
+          }
+          (lib.mkIf (cfg.enableSudoYubikey) {
+            environment.systemPackages = [ pkgs.pam_u2f ];
+            environment.etc."pam.d/sudo_local".text = lib.mkOrder 500 ''
+              # YubiKey U2F for sudo (user mapping file)
+              # "cue" prints a prompt; "nouserok" allows users without u2f_keys to fall back to password
+              auth       sufficient     ${pkgs.pam_u2f}/lib/security/pam_u2f.so authfile=.config/Yubico/u2f_keys cue nouserok
+            '';
+          })
+        ];
       };
   };
 }
