@@ -12,7 +12,7 @@
       { pkgs, ... }:
       {
         home.packages = with pkgs; [
-          awscli
+          awscli2 # awscli (v1) is removed in nixpkgs 27.05
           awsebcli
           doctl
           s3cmd
