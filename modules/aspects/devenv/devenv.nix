@@ -1,8 +1,4 @@
-{
-  inputs,
-  lib,
-  ...
-}:
+{ inputs, lib, ... }:
 {
 
   # Do NOT override devenv's nixpkgs: devenv's CI builds its packages against
@@ -18,32 +14,20 @@
       };
     };
 
-    # Determinate-managed darwin hosts read their daemon settings from
-    # determinateNix.customSettings (nix.custom.conf); plain nix.settings
-    # alone never reaches the running daemon there, so the cache has to be
-    # configured in both places. Mirrors the niks3 aspect's own cache setup.
-    darwin =
-      {
-        lib,
-        options,
-        ...
-      }:
-      let
-        devenvCache = {
-          extra-substituters = [ "https://devenv.cachix.org" ];
-          extra-trusted-public-keys = [ "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=" ];
-        };
-      in
-      {
-        nix.settings = devenvCache;
-
-        # Conditional import: the whole definition must not exist on darwin
-        # hosts without the determinate aspect, else the eager option check
-        # throws for the undefined `determinateNix` path.
-        imports = lib.optional (options ? determinateNix) {
-          determinateNix.customSettings = devenvCache;
-        };
+    # Plain nix.settings only: on determinate-managed darwin hosts the
+    # daemon reads determinateNix.customSettings, which this aspect cannot
+    # set — an if-gated value still registers the definition path (and
+    # throws when the determinate aspect is absent), and probing the
+    # option tree recurses. Determinate-managed darwin hosts must mirror
+    # this cache into determinateNix.customSettings host-side instead
+    # (see the niks3 aspect's host-mirror pattern and the fleet's
+    # artemis host aspect).
+    darwin = {
+      nix.settings = {
+        extra-substituters = [ "https://devenv.cachix.org" ];
+        extra-trusted-public-keys = [ "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=" ];
       };
+    };
 
     homeManager =
       { pkgs, ... }: # home-manager module args
