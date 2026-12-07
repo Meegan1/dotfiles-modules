@@ -37,8 +37,12 @@
       {
         nix.settings = devenvCache;
 
-        determinateNix.customSettings =
-          lib.mkIf (options ? determinateNix) devenvCache;
+        # Conditional import: the whole definition must not exist on darwin
+        # hosts without the determinate aspect, else the eager option check
+        # throws for the undefined `determinateNix` path.
+        imports = lib.optional (options ? determinateNix) {
+          determinateNix.customSettings = devenvCache;
+        };
       };
 
     homeManager =
