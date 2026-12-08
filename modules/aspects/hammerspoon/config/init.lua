@@ -15,6 +15,8 @@ local log = hs.logger.new("cmddrag", "info")
 local DRAG_THRESHOLD = 8     -- px before a press counts as a drag
 local MIN_W, MIN_H = 120, 60 -- resize clamp
 
+local types = hs.eventtap.event.types
+
 hs.window.animationDuration = 0
 
 -- Topmost window whose frame contains pos (hs frames and
@@ -81,8 +83,6 @@ local function resizeWindow(gesture, pos)
   end
   gesture.win:setFrame(nf)
 end
-
-local types = hs.eventtap.event.types
 
 local function handler(e)
   local t = e:getType()
