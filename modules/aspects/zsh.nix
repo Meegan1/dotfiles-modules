@@ -34,7 +34,16 @@
           };
 
           # bind Ctrl+Y to accept the autosuggestion
-          initContent = ''
+          initContent = lib.mkMerge [
+            # oh-my-zsh pieces bundled via antidote read $ZSH_CACHE_DIR, which
+            # oh-my-zsh.sh would normally set; without it the kubectl plugin's
+            # completion generator writes to /completions and aborts the shell.
+            # Must run before the antidote block, hence mkBefore.
+            (lib.mkBefore ''
+              export ZSH_CACHE_DIR="''${ZSH_CACHE_DIR:-''${XDG_CACHE_HOME:-$HOME/.cache}/oh-my-zsh}"
+              mkdir -p "$ZSH_CACHE_DIR/completions"
+            '')
+            ''
             # accept the current zsh-autosuggestions suggestion with Ctrl+Y
             bindkey '^Y' autosuggest-accept
 
@@ -48,7 +57,8 @@
 
             # clear autosuggestion when using history search
             ZSH_AUTOSUGGEST_CLEAR_WIDGETS+=(history-beginning-search-backward-end history-beginning-search-forward-end)
-          '';
+            ''
+          ];
         };
       };
   };
