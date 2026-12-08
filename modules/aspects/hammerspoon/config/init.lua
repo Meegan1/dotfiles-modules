@@ -177,7 +177,7 @@ end)
 tap:start()
 log.i("cmddrag loaded; eventtap started")
 
--- macOS disables event taps that take too long in a callback; restart it
+-- macOS disables event taps whose callbacks take too long; restart it
 hs.timer.doEvery(10, function()
   if not tap:isEnabled() then
     log.w("eventtap was disabled by the system; restarting")
@@ -193,9 +193,3 @@ CMDDRAG = {
   windowAt = windowAt,
 }
 
--- Reload when the declarative config changes (e.g. after a nix switch).
-local reloadTimer = nil
-hs.pathwatcher.new(os.getenv("HOME") .. "/.hammerspoon/", function()
-  if reloadTimer then reloadTimer:stop() end
-  reloadTimer = hs.timer.doAfter(1, hs.reload)
-end):start()
