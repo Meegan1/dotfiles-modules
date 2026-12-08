@@ -15,12 +15,7 @@
 
   dotfiles-modules.lemonade = {
     homeManager =
-      {
-        inputs,
-        pkgs,
-        lib,
-        ...
-      }:
+      { pkgs, lib, ... }:
       let
         lemonade = pkgs.buildGoModule {
           pname = "lemonade";
