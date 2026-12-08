@@ -190,6 +190,7 @@ end
 -- dropped over another tiled window, swap the two — AeroSpace's own
 -- equivalent of a mouse-drag reorder.
 local function finishMove(gesture, pos)
+  if not gesture.weFloated then return end -- was already floating: leave it be
   -- dropped on another monitor: move the node to that monitor's visible
   -- workspace and tile it there, like Hyprland's cross-monitor drop
   local dropScreen = hs.mouse.getCurrentScreen()
