@@ -24,7 +24,7 @@ local log = hs.logger.new("cmddrag", "info")
 local okIpc, errIpc = pcall(require, "hs.ipc")
 if not okIpc then log.w("hs.ipc unavailable: " .. tostring(errIpc)) end
 
-local DEBUG = false -- temporary instrumentation
+local DEBUG = false -- eventtap trace logging; flip on to debug from `hs -c`
 local function dbg(...)
   if DEBUG then log.i(...) end
 end
@@ -63,6 +63,7 @@ end
 local function aero(args)
   if not aerospace then return nil end
   local output, _, _, rc = hs.execute(aerospace .. " " .. args)
+  if DEBUG then dbg("aero: " .. args .. " => rc=" .. tostring(rc)) end
   if rc ~= 0 then return nil end
   return output
 end
@@ -196,18 +197,39 @@ local function monitorIndex(screen)
   return nil
 end
 
+-- The screen a point is on; falls back to the nearest screen for points in
+-- the dead zones between displays
+local function screenAt(pos)
+  local best, bestDist
+  for _, screen in ipairs(hs.screen.allScreens()) do
+    local f = screen:fullFrame()
+    if pos.x >= f.x and pos.x <= f.x + f.w and pos.y >= f.y and pos.y <= f.y + f.h then
+      return screen
+    end
+    local cx, cy = f.x + f.w / 2, f.y + f.h / 2
+    local d = (pos.x - cx) ^ 2 + (pos.y - cy) ^ 2
+    if not bestDist or d < bestDist then
+      best, bestDist = screen, d
+    end
+  end
+  return best
+end
+
 -- On drop: put a window we pulled out of the tiling back in, and if it was
 -- dropped over another tiled window, swap the two — AeroSpace's own
 -- equivalent of a mouse-drag reorder.
 local function finishMove(gesture, pos)
   if not gesture.weFloated then return end -- was already floating: leave it be
+  dbg("finishMove: originScreenId=" .. tostring(gesture.originScreenId) .. " pos=" .. math.floor(pos.x) .. "," .. math.floor(pos.y))
   -- dropped on another monitor: move the node to that monitor's visible
   -- workspace and tile it there, like Hyprland's cross-monitor drop
-  local dropScreen = hs.mouse.getCurrentScreen()
+  local dropScreen = screenAt(pos)
+  dbg("finishMove: dropScreen=" .. (dropScreen and (dropScreen:name() .. "/" .. tostring(dropScreen:id())) or "nil"))
   if dropScreen and dropScreen:id() ~= gesture.originScreenId then
     local idx = monitorIndex(dropScreen)
     local ws = idx and aero("list-workspaces --monitor " .. idx .. " --visible --format '%{workspace}'")
     ws = ws and ws:match("%S+")
+    dbg("finishMove: cross-monitor idx=" .. tostring(idx) .. " ws=" .. tostring(ws))
     if ws then
       aero("move-node-to-workspace --window-id " .. gesture.winId .. " --focus-follows-window " .. ws)
       aero("layout --window-id " .. gesture.winId .. " tiling")
