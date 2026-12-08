@@ -37,6 +37,10 @@
         rust-overlay.follows = "rust-overlay";
       };
     };
+    lemonade-src = {
+      url = "github:lemonade-command/lemonade/97ad2f7d63cbe6c696af36a754d399b4be4553bc";
+      flake = false;
+    };
     meegbar = {
       url = "github:meegan1/meegbar";
       inputs.nixpkgs.follows = "nixpkgs";

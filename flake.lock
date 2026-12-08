@@ -1217,6 +1217,23 @@
         "type": "github"
       }
     },
+    "lemonade-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1624038352,
+        "narHash": "sha256-77ymkpO/0DE4+m8fnpXGdnLLFxWMnKu2zsqCpQ3wEPM=",
+        "owner": "lemonade-command",
+        "repo": "lemonade",
+        "rev": "97ad2f7d63cbe6c696af36a754d399b4be4553bc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "lemonade-command",
+        "repo": "lemonade",
+        "rev": "97ad2f7d63cbe6c696af36a754d399b4be4553bc",
+        "type": "github"
+      }
+    },
     "meegbar": {
       "inputs": {
         "ags": "ags",
@@ -2149,6 +2166,7 @@
         "hyprland": "hyprland",
         "import-tree": "import-tree_2",
         "lanzaboote": "lanzaboote",
+        "lemonade-src": "lemonade-src",
         "meegbar": "meegbar",
         "niks3": "niks3",
         "nix-flatpak": "nix-flatpak",
