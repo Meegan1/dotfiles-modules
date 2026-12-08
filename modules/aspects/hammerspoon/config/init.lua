@@ -12,6 +12,10 @@
 
 local log = hs.logger.new("cmddrag", "info")
 
+-- expose the hs CLI for remote debugging (`hs -c '...'`)
+local okIpc, errIpc = pcall(require, "hs.ipc")
+if not okIpc then log.w("hs.ipc unavailable: " .. tostring(errIpc)) end
+
 local DRAG_THRESHOLD = 8     -- px before a press counts as a drag
 local MIN_W, MIN_H = 120, 60 -- resize clamp
 
@@ -171,6 +175,23 @@ local tap = hs.eventtap.new({
   return res
 end)
 tap:start()
+log.i("cmddrag loaded; eventtap started")
+
+-- macOS disables event taps that take too long in a callback; restart it
+hs.timer.doEvery(10, function()
+  if not tap:isEnabled() then
+    log.w("eventtap was disabled by the system; restarting")
+    tap:stop()
+    tap:start()
+  end
+end)
+
+-- inspect from the console / `hs -c`
+CMDDRAG = {
+  tap = tap,
+  state = function() return state end,
+  windowAt = windowAt,
+}
 
 -- Reload when the declarative config changes (e.g. after a nix switch).
 local reloadTimer = nil
