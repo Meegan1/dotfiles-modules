@@ -98,8 +98,7 @@ local function handler(e)
       return false
     end
     if state or not flagsCmdOnly(e) then return false end
-    local pos = hs.mouse.absolutePosition()
-    local win = windowAt(pos)
+    local win = windowAt(e:location())
     if not win or win:isMinimized() or win:isFullScreen() then return false end
     state = {
       button = button,
@@ -116,13 +115,16 @@ local function handler(e)
   local upType = state.button == "left" and types.leftMouseUp or types.rightMouseUp
 
   if t == dragType then
-    local pos = hs.mouse.absolutePosition()
+    local pos = e:location()
     local dx, dy = pos.x - state.start.x, pos.y - state.start.y
     if state.pending then
       if dx * dx + dy * dy >= DRAG_THRESHOLD * DRAG_THRESHOLD then
         -- take over the gesture: grab the window at its live frame
         if state.button == "left" then
-          state.win:focus() -- a native drag focuses the grabbed window
+          -- focus like a native drag would, but outside the eventtap
+          -- callback so a slow AX round-trip can't get the tap disabled
+          local win = state.win
+          hs.timer.doAfter(0.001, function() win:focus() end)
         else
           local f = state.win:frame()
           state.edge = {
