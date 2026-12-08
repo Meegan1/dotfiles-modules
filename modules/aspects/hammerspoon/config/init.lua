@@ -129,7 +129,7 @@ local function moveWindow(gesture, pos)
   })
 end
 
-local function resizeWindow(gesture, pos)
+local function queueFloatResize(gesture, pos)
   local f = gesture.frame
   local dx, dy = pos.x - gesture.anchor.x, pos.y - gesture.anchor.y
   local nf = { x = f.x, y = f.y, w = f.w, h = f.h }
@@ -151,7 +151,17 @@ local function resizeWindow(gesture, pos)
     if gesture.edge.top then nf.y = f.y + f.h - MIN_H end
     nf.h = MIN_H
   end
-  gesture.win:setFrame(nf)
+  gesture.targetFrame = nf
+end
+
+-- apply the latest resize target; runs on a timer outside the eventtap so
+-- AX round-trips can't pile up in the app's main queue and lag the cursor
+local function flushFloatResize(gesture)
+  if state == nil or gesture ~= state then return end
+  if gesture.targetFrame then
+    gesture.win:setFrame(gesture.targetFrame)
+    gesture.targetFrame = nil
+  end
 end
 
 -- Flush accumulated resize deltas into the tiling; runs on a timer outside
@@ -254,6 +264,12 @@ local function engage(gesture, pos)
   local layouts = windowLayouts()
   if not isTiled(gesture.winId, layouts) then
     gesture.mode = gesture.button == "left" and "moveFloat" or "resizeFloat"
+    if gesture.mode == "resizeFloat" then
+      gesture.targetFrame = nil
+      gesture.flushTimer = hs.timer.doEvery(RESIZE_FLUSH_EVERY, function()
+        flushFloatResize(gesture)
+      end)
+    end
   elseif gesture.button == "left" then
     -- detach from the tiling so the window can follow the mouse freely;
     -- `layout floating` is an idempotent set, not a toggle
@@ -315,7 +331,7 @@ local function handler(e)
     elseif state.mode == "moveFloat" then
       moveWindow(state, pos)
     elseif state.mode == "resizeFloat" then
-      resizeWindow(state, pos)
+      queueFloatResize(state, pos)
     elseif state.mode == "resizeTiled" then
       state.want.w = math.floor(((state.edge.left and -1 or 1) * (pos.x - state.anchor.x)) / RESIZE_STEP)
       state.want.h = math.floor(((state.edge.top and -1 or 1) * (pos.y - state.anchor.y)) / RESIZE_STEP)
@@ -327,7 +343,11 @@ local function handler(e)
     if state.flushTimer then
       state.flushTimer:stop()
       state.flushTimer = nil
+    end
+    if state.mode == "resizeTiled" then
       flushTiledResize(state) -- apply whatever is still accumulated
+    elseif state.mode == "resizeFloat" then
+      flushFloatResize(state) -- land on the latest cursor position
     end
     if state.pending then
       -- stationary cmd+click: hand it back to the app untouched
@@ -357,6 +377,9 @@ local tap = hs.eventtap.new({
   local ok, res = pcall(handler, e)
   if not ok then
     log.e(tostring(res))
+    if state and state.flushTimer then
+      state.flushTimer:stop()
+    end
     state = nil
     return false
   end
