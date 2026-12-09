@@ -19,7 +19,7 @@
         ];
       };
 
-    homeManager = { pkgs, ... }: {
+    homeManager = { lib, pkgs, ... }: {
       home.file = {
         ".config/ghostty/config".text = ''
           command = "${pkgs.zsh}/bin/zsh -c tmux"
@@ -64,6 +64,9 @@
           window-padding-y = 0
 
           auto-update = off
+        '' + lib.optionalString pkgs.stdenv.isDarwin ''
+          # darwin-only: no titlebar; linux keeps decorations
+          window-decoration = none
         '';
       };
     };
