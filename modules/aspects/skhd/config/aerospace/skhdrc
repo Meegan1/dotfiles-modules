@@ -14,10 +14,12 @@ cmd - j ; default : aerospace focus --boundaries all-monitors-outer-frame down
 cmd - k ; default : aerospace focus --boundaries all-monitors-outer-frame up
 cmd - l ; default : aerospace focus --boundaries all-monitors-outer-frame right
 
-cmd +  shift - h ; default : aerospace swap left
-cmd +  shift - j ; default : aerospace swap down
-cmd +  shift - k ; default : aerospace swap up
-cmd +  shift - l ; default : aerospace swap right
+# swap within the workspace; at a workspace edge swap fails, so fall back to
+# move, which crosses monitor boundaries (no-op when no monitor is that way)
+cmd +  shift - h ; default : aerospace swap left || aerospace move --boundaries all-monitors-outer-frame --boundaries-action stop left
+cmd +  shift - j ; default : aerospace swap down || aerospace move --boundaries all-monitors-outer-frame --boundaries-action stop down
+cmd +  shift - k ; default : aerospace swap up || aerospace move --boundaries all-monitors-outer-frame --boundaries-action stop up
+cmd +  shift - l ; default : aerospace swap right || aerospace move --boundaries all-monitors-outer-frame --boundaries-action stop right
 
 # resize windows
 spacemode < h : aerospace resize width -20
