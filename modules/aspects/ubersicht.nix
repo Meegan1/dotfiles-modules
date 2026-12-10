@@ -49,10 +49,13 @@
                   terminal = "Terminal";
                   disableNotifications = false;
                   enableMissives = false;
-                  enableServer = false;
+                  # simple-bar-server (see that aspect) pushes coalesced
+                  # aerospace refreshes over the websocket below — far more
+                  # responsive than full-widget refreshes
+                  enableServer = true;
                   serverSocketPort = 7777;
                   yabaiServerRefresh = false;
-                  aerospaceServerRefresh = false;
+                  aerospaceServerRefresh = true;
                   flashspaceServerRefresh = false;
                 };
                 themes = {
