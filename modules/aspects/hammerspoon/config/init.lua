@@ -124,11 +124,14 @@ local function replayClick(gesture)
   local downType = gesture.button == "left" and types.leftMouseDown or types.rightMouseDown
   local upType = gesture.button == "left" and types.leftMouseUp or types.rightMouseUp
   local CLICK_STATE = hs.eventtap.event.properties.mouseEventClickState
-  hs.eventtap.event.newMouseEvent(downType, gesture.start, { cmd = true })
+  -- newMouseEvent wants a list of modifier names: the { cmd = true } map
+  -- style is silently ignored and posts the click with no flags at all,
+  -- which turns a cmd+click into a plain click
+  hs.eventtap.event.newMouseEvent(downType, gesture.start, { "cmd" })
     :setProperty(CLICK_STATE, 1)
     :post()
   hs.timer.usleep(20000)
-  hs.eventtap.event.newMouseEvent(upType, gesture.start, { cmd = true })
+  hs.eventtap.event.newMouseEvent(upType, gesture.start, { "cmd" })
     :setProperty(CLICK_STATE, 1)
     :post()
 end
