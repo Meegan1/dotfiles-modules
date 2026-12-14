@@ -5,9 +5,9 @@
 --   cmd + right-drag  -> resize the window under the cursor from the
 --                        nearest corner/edge
 --
--- A stationary cmd+click is re-posted untouched, so normal cmd+click
--- semantics (open link in new tab, ...) keep working; only real drags are
--- claimed.
+-- A stationary cmd+click is re-posted as a faithful click (click state 1),
+-- so normal cmd+click semantics (open link in new tab, ...) keep working;
+-- only real drags are claimed.
 --
 -- AeroSpace interplay: floating windows are moved/resized directly. Tiled
 -- windows are managed by AeroSpace and can't follow the mouse, so a
@@ -115,12 +115,22 @@ local function flagsCmdOnly(e)
   return f.cmd == true and not f.ctrl and not f.alt and not f.shift
 end
 
+-- Synthetic events default to click state 0, which apps reject as "not a
+-- click" (a cmd+click on a link does nothing); a real click is state 1.
+-- A small down->up gap keeps a zero-duration click from being dropped;
+-- the sleep is bounded and finishMove already sleeps longer in the tap.
 local function replayClick(gesture)
   bypassDown[gesture.button] = true
   local downType = gesture.button == "left" and types.leftMouseDown or types.rightMouseDown
   local upType = gesture.button == "left" and types.leftMouseUp or types.rightMouseUp
-  hs.eventtap.event.newMouseEvent(downType, gesture.start, { cmd = true }):post()
-  hs.eventtap.event.newMouseEvent(upType, gesture.start, { cmd = true }):post()
+  local CLICK_STATE = hs.eventtap.event.properties.mouseEventClickState
+  hs.eventtap.event.newMouseEvent(downType, gesture.start, { cmd = true })
+    :setProperty(CLICK_STATE, 1)
+    :post()
+  hs.timer.usleep(20000)
+  hs.eventtap.event.newMouseEvent(upType, gesture.start, { cmd = true })
+    :setProperty(CLICK_STATE, 1)
+    :post()
 end
 
 local function moveWindow(gesture, pos)
