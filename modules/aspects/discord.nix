@@ -19,7 +19,17 @@
       imports = [ inputs.nixcord.homeModules.nixcord ];
       programs.nixcord = {
         enable = true;
-        discord.vencord.enable = true;
+        discord.enable = false;
+        discord.phoenix = {
+          enable = true;
+          sunbird = {
+            enable = true;
+            config.plugins = {
+              call-timer.enable = true;
+              ctrl-enter-send.enable = true;
+            };
+          };
+        };
       };
     };
   };
