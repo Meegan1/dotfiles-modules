@@ -24,10 +24,6 @@
           enable = true;
           sunbird = {
             enable = true;
-            config.plugins = {
-              call-timer.enable = true;
-              ctrl-enter-send.enable = true;
-            };
           };
         };
       };
