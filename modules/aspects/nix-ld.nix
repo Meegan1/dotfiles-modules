@@ -43,6 +43,15 @@
         environment.sessionVariables.GSETTINGS_SCHEMA_DIR = "${gtkSchemas}/glib-2.0/schemas";
         # TLS support for webkit-based webviews (libsoup looks it up via GIO)
         environment.sessionVariables.GIO_EXTRA_MODULES = [ "${pkgs.glib-networking.out}/lib/gio/modules" ];
+        # Prebuilt launchers sometimes exec tools by hardcoded FHS paths
+        # (/usr/bin/realpath, /usr/bin/xdg-open, …), which NixOS does not
+        # provide. Provide them at boot via tmpfiles symlinks.
+        systemd.tmpfiles.rules = [
+          "L+ /usr/bin/realpath - - - - /run/current-system/sw/bin/realpath"
+          "L+ /usr/bin/xdg-open - - - - /run/current-system/sw/bin/xdg-open"
+          "L+ /usr/bin/nvidia-smi - - - - /run/current-system/sw/bin/nvidia-smi"
+          "L+ /bin/bash - - - - /run/current-system/sw/bin/bash"
+        ];
         programs.nix-ld.libraries = with pkgs; [
           gtkWebkitLibs
           acl
