@@ -25,9 +25,24 @@
               fi
             done < ${pkgs.closureInfo { rootPaths = [ pkgs.webkitgtk_4_1 ]; }}/store-paths
           '';
+
+        # Compiled gsettings schemas for GTK3 (org.gtk.*, e.g. FileChooser),
+        # which gtk4-era sessions don't put on the schema path — prebuilt
+        # GTK3 apps abort without them. org.gnome.* desktop schemas come from
+        # the session's existing XDG_DATA_DIRS entries instead.
+        gtkSchemas = pkgs.runCommand "nix-ld-gtk3-gsettings-schemas" { } ''
+          mkdir -p $out/glib-2.0/schemas
+          find ${pkgs.gtk3}/share/gsettings-schemas -name '*.gschema.xml' \
+            -exec ln -sf {} $out/glib-2.0/schemas/ \;
+          ${pkgs.glib.dev}/bin/glib-compile-schemas $out/glib-2.0/schemas
+        '';
       in
       {
         programs.nix-ld.enable = true;
+        # glib/gio runtime data the lib farm cannot carry
+        environment.sessionVariables.GSETTINGS_SCHEMA_DIR = "${gtkSchemas}/glib-2.0/schemas";
+        # TLS support for webkit-based webviews (libsoup looks it up via GIO)
+        environment.sessionVariables.GIO_EXTRA_MODULES = [ "${pkgs.glib-networking.out}/lib/gio/modules" ];
         programs.nix-ld.libraries = with pkgs; [
           gtkWebkitLibs
           acl
