@@ -58,6 +58,39 @@
             netrcFile
             ;
         };
+      }
+      # Determinate Nix on darwin cannot point Nix at our netrc from the system
+      # config: its nix-darwin module asserts that `netrc-file` is absent from
+      # `determinateNix.customSettings` (it treats it as one of the "settings
+      # Determinate Nix handles for you") and forces `nix.enable = false`,
+      # taking nix-darwin out of `nix.conf` entirely. That leaves only
+      # `additionalNetrcSources`, which Determinate Nixd reads once, at daemon
+      # boot (DeterminateSystems/determinate#183) — useless for a netrc that
+      # `niks3-login` rotates every few minutes.
+      #
+      # A *user*-level `netrc-file` sidesteps both: Nix marks settings read from
+      # `~/.config/nix/nix.conf` as overridden and forwards them to the daemon
+      # for trusted users, and the daemon hands the path to libcurl on every
+      # request — so the rotated token is re-read each time. This requires the
+      # user to be trusted by the daemon; both fleets already mirror
+      # `trusted-users` into `determinateNix.customSettings`.
+      #
+      # `nix.package` must be non-null for Home Manager to generate nix.conf.
+      # It is only used to validate that file, never installed into the profile.
+      #
+      # Gated the same way as the nix-darwin branch below: `osConfig ? ...`
+      # keeps plain nix-darwin and NixOS hosts out of this path.
+      // lib.optionalAttrs ((osConfig ? determinateNix) && osConfig.niks3.netrcFile != null) {
+        nix = {
+          settings.netrc-file = lib.mkDefault osConfig.niks3.netrcFile;
+          # Forced, not `mkDefault`: Home Manager's own darwin base module sets
+          # `nix.package = mkIf config.nix.enable config.nix.package` at normal
+          # priority, and determinate forces that OS-side `nix.enable` false —
+          # so the definition resolves to null and would beat a `mkDefault`.
+          # `nix.package` is only used to validate the generated nix.conf here,
+          # never installed into the profile.
+          package = lib.mkForce pkgs.nix;
+        };
       };
 
     os =
@@ -160,6 +193,12 @@
           # the netrc in `additionalNetrcSources` (note the nesting —
           # `determinateNixd` is a sub-option of `determinateNix`; it also
           # rejects `netrc-file` as a `customSettings` key).
+          #
+          # The netrc entry is only a boot-time fallback: nixd reads these
+          # sources once and merges them into a world-readable file, so it goes
+          # stale within the token's lifetime. The token stays fresh through the
+          # user-level `netrc-file` set in the home-manager section above.
+          # The cache substituters/keys are static, so mirroring them is fine.
           #
           # Gated on the option existing rather than split into a separate
           # opt-in aspect. `lib.optionalAttrs` (not `mkIf`) is what makes that
