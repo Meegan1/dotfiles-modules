@@ -110,9 +110,12 @@
           niks3.netrcFile =
             lib.mkDefault "${if host.class == "darwin" then "/Users" else "/home"}/${user.userName}/.config/nix/netrc";
 
+          # Additive, so the niks3 cache composes with the host defaults
+          # (`cache.nixos.org` + its signing key): a plain `substituters` /
+          # `trusted-public-keys` assignment here would replace them.
           nix.settings = {
-            substituters = config.niks3.substituters;
-            trusted-public-keys = config.niks3.trustedPublicKeys;
+            extra-substituters = config.niks3.substituters;
+            extra-trusted-public-keys = config.niks3.trustedPublicKeys;
           } // lib.optionalAttrs (config.niks3.netrcFile != null) {
             netrc-file = config.niks3.netrcFile;
           };
