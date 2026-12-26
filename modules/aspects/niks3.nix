@@ -189,16 +189,17 @@
           }
 
           # Determinate Nix ignores nix-darwin's `nix.settings` (its daemon reads
-          # `determinateNix.customSettings`), so mirror the cache there and list
-          # the netrc in `additionalNetrcSources` (note the nesting —
-          # `determinateNixd` is a sub-option of `determinateNix`; it also
-          # rejects `netrc-file` as a `customSettings` key).
+          # `determinateNix.customSettings`), so mirror the cache there. nixd
+          # reads these once, at daemon boot, which is fine — the substituter
+          # list and its keys are static.
           #
-          # The netrc entry is only a boot-time fallback: nixd reads these
-          # sources once and merges them into a world-readable file, so it goes
-          # stale within the token's lifetime. The token stays fresh through the
-          # user-level `netrc-file` set in the home-manager section above.
-          # The cache substituters/keys are static, so mirroring them is fine.
+          # Deliberately absent: `determinateNixd.authentication.additionalNetrcSources`.
+          # nixd merges those sources into a world-readable netrc, once, at
+          # daemon boot, so a rotating token is stale within its lifetime — and
+          # listing one makes nixd refuse to start if the file is missing. The
+          # netrc reaches the daemon through the user-level `netrc-file` set in
+          # the home-manager section above instead: that is forwarded per
+          # connection and re-read by libcurl on every request.
           #
           # Gated on the option existing rather than split into a separate
           # opt-in aspect. `lib.optionalAttrs` (not `mkIf`) is what makes that
@@ -209,24 +210,21 @@
           # `options` (the declaration tree), never `config` — `config` is
           # self-referential and recurses.
           (lib.optionalAttrs (options ? determinateNix) {
-            determinateNix = {
-              customSettings = {
-                extra-substituters = config.niks3.substituters;
-                extra-trusted-public-keys = config.niks3.trustedPublicKeys;
-              };
-              determinateNixd.authentication.additionalNetrcSources =
-                lib.optionals (config.niks3.netrcFile != null) [ config.niks3.netrcFile ];
+            determinateNix.customSettings = {
+              extra-substituters = config.niks3.substituters;
+              extra-trusted-public-keys = config.niks3.trustedPublicKeys;
             };
           })
         ];
       };
 
-    # Darwin-only: seed the netrc at activation. Determinate Nixd refuses to
-    # start if a listed netrc is missing, and the netrc is written by a runtime
-    # user process. Named activation scripts are not run on their own — a built-in
-    # script must source them — so `niks3-netrc` is hooked into `launchd`, which
-    # runs after user creation and before launchd loads the daemon. `[ ! -e ]`
-    # keeps an existing token: `niks3-login` replaces the file via `mktemp`+`mv`.
+    # Darwin-only: seed the netrc at activation so the path the user-level
+    # `netrc-file` points at always exists — libcurl reads it on every request,
+    # and `niks3-login` only writes a token once its timer has run. Named
+    # activation scripts are not run on their own — a built-in script must
+    # source them — so `niks3-netrc` is hooked into `launchd`, which runs after
+    # user creation. `[ ! -e ]` keeps an existing token: `niks3-login` replaces
+    # the file via `mktemp`+`mv`.
     darwin =
       {
         user,
