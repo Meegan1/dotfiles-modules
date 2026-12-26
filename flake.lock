@@ -1259,7 +1259,7 @@
       "inputs": {
         "flake-parts": "flake-parts_6",
         "neovim-src": "neovim-src",
-        "nixpkgs": "nixpkgs_7"
+        "nixpkgs": "nixpkgs_8"
       },
       "locked": {
         "lastModified": 1788307354,
@@ -1306,6 +1306,24 @@
       "original": {
         "owner": "mic92",
         "repo": "niks3",
+        "type": "github"
+      }
+    },
+    "niks3-flake": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_6"
+      },
+      "locked": {
+        "lastModified": 1798302057,
+        "narHash": "sha256-6uFS8oCJNZzr6+2XS4Pw2cjHS0SXI4SntjuoXqFlp40=",
+        "owner": "motion-12",
+        "repo": "niks3-flake",
+        "rev": "451347ba41f514122267acbdb686b10a634d264a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "motion-12",
+        "repo": "niks3-flake",
         "type": "github"
       }
     },
@@ -1678,6 +1696,20 @@
     },
     "nixpkgs_6": {
       "locked": {
+        "lastModified": 1797992934,
+        "narHash": "sha256-87L3IbZXHiTMm++tTFFuX8MmiGxnsxYRj16TOZ4z6iw=",
+        "rev": "a70507a5bf7d2cf17e49402ec3da4471a4d2867d",
+        "revCount": 1133006,
+        "type": "tarball",
+        "url": "https://api.flakehub.com/f/pinned/NixOS/nixpkgs/0.2611.1133006%2Brev-a70507a5bf7d2cf17e49402ec3da4471a4d2867d/01a2a920-106b-7030-b147-2e80908fb8c5/source.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://flakehub.com/f/NixOS/nixpkgs/0"
+      }
+    },
+    "nixpkgs_7": {
+      "locked": {
         "lastModified": 1796122893,
         "narHash": "sha256-uQzpsz0bX2OFFM/SyUbvl4N3J5nL1sd1f97MCLuWV3M=",
         "rev": "0239e8531fa85b5e6c75eb4bac462c20a9aae230",
@@ -1689,7 +1721,7 @@
         "url": "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.xz"
       }
     },
-    "nixpkgs_7": {
+    "nixpkgs_8": {
       "locked": {
         "lastModified": 1787964612,
         "narHash": "sha256-0N9nghg3nwzX6b6qc77EzjR9cu/Z+UR66FlfsCqiURs=",
@@ -1705,7 +1737,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_8": {
+    "nixpkgs_9": {
       "locked": {
         "lastModified": 1787631388,
         "narHash": "sha256-vMiXptXarfSdJb1Gkc+FYVOAibuBRj7qxGa8z68q1Uw=",
@@ -1751,7 +1783,7 @@
         "flake-parts": "flake-parts_5",
         "neovim-nightly-overlay": "neovim-nightly-overlay",
         "nixCats": "nixCats",
-        "nixpkgs": "nixpkgs_8",
+        "nixpkgs": "nixpkgs_9",
         "plugins-blink-cmp-git": "plugins-blink-cmp-git",
         "plugins-blink-emoji.nvim": "plugins-blink-emoji.nvim",
         "plugins-codecompanion-history.nvim": "plugins-codecompanion-history.nvim",
@@ -2169,10 +2201,11 @@
         "lemonade-src": "lemonade-src",
         "meegbar": "meegbar",
         "niks3": "niks3",
+        "niks3-flake": "niks3-flake",
         "nix-flatpak": "nix-flatpak",
         "nix-homebrew": "nix-homebrew_2",
         "nixcord": "nixcord",
-        "nixpkgs": "nixpkgs_6",
+        "nixpkgs": "nixpkgs_7",
         "nvim-flake": "nvim-flake",
         "open-apollo": "open-apollo",
         "rust-overlay": "rust-overlay_2",

@@ -46,6 +46,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     niks3.url = "github:mic92/niks3";
+    niks3-flake.url = "github:motion-12/niks3-flake";
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=v0.6.0";
     nix-homebrew.url = "github:zhaofengli-wip/nix-homebrew";
     nixcord = {
