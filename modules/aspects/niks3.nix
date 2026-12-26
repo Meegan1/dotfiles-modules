@@ -90,6 +90,26 @@
           # `nix.package` is only used to validate the generated nix.conf here,
           # never installed into the profile.
           package = lib.mkForce pkgs.nix;
+
+          # Home Manager owning this file collides with the hand-written
+          # GitHub PAT these hosts keep in `~/.config/nix/nix.conf`
+          # (`access-tokens`), so the token moves to a file included here.
+          #
+          # The token cannot simply move into `nix.settings`: it would land in
+          # git and in the world-readable store. The netrc is not a substitute
+          # either — Nix sends `access-tokens` as a preemptive Authorization
+          # header, while libcurl only falls back to netrc after a 401, and
+          # GitHub serves public repos with 200, so rate limits would still
+          # apply. Keeping it in a 0600 file outside the store is the point.
+          #
+          # `!include` rather than `include` so the file may be absent, and the
+          # path is absolute on purpose: a relative include resolves against
+          # *this* file's directory, which is a store path.
+          #
+          # A host migrating from the old layout needs, once:
+          #   mv ~/.config/nix/nix.conf ~/.config/nix/access-tokens.conf
+          # (which is just the old file, token line and all).
+          extraOptions = "!include ${config.home.homeDirectory}/.config/nix/access-tokens.conf";
         };
       };
 
