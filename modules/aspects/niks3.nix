@@ -52,15 +52,25 @@
           throw "den: niks3 aspect requires inputs.niks3 in your flake"
       )
       // lib.optionalAttrs (inputs ? niks3-flake) {
-        # Keep the netrc token fresh. The module points `nix.settings.netrc-file`
-        # at the file the helper writes and `lib.mkDefault`s `nix.package`, so
-        # enabling the service is all we need.
+        # Keep the netrc token fresh. `manageNixConf = false`: letting
+        # home-manager write `nix.conf` breaks on determinate (its
+        # home-manager module pins `nix.package = null`, and home-manager
+        # refuses to generate `nix.conf` while the package is null). The OS
+        # section below points Nix/the determinate daemon at the netrc instead.
         imports = [ inputs.niks3-flake.homeManagerModules.default ];
-        services.niks3-login.enable = true;
+        services.niks3-login = {
+          enable = true;
+          manageNixConf = false;
+        };
       };
 
     os =
-      { host, config, ... }:
+      {
+        host,
+        user,
+        config,
+        ...
+      }:
       {
         options.niks3 = {
           serverUrl = lib.mkOption {
@@ -77,22 +87,66 @@
             type = lib.types.listOf lib.types.str;
             description = "Trusted public keys for the niks3 binary cache.";
           };
+
+          netrcFile = lib.mkOption {
+            type = lib.types.nullOr lib.types.str;
+            default = null;
+            description = ''
+              Path to the Nix netrc that `niks3-login` writes and that the OS
+              Nix config points at, so the daemon reads the token directly
+              (no reliance on trusted-user forwarding). Defaults to
+              `<home>/.config/nix/netrc` for the including user; set `null` to
+              leave the OS Nix config untouched.
+            '';
+          };
         };
 
         config = {
+          # The home-manager `niks3-login` scheduler above writes its token to
+          # `${XDG_CONFIG_HOME:-$HOME/.config}/nix/netrc`. Point the OS Nix at
+          # the same file. Derive `<home>` from den's `host`/`user` context
+          # (same rule as `den.batteries.define-user`), NOT from
+          # `config.users.users`: NixOS's nix module derives `users.users` from
+          # `nix.settings`, so reading the account here would make
+          # `nix.settings.netrc-file` self-referential (infinite recursion).
+          niks3.netrcFile =
+            lib.mkDefault "${if host.class == "darwin" then "/Users" else "/home"}/${user.userName}/.config/nix/netrc";
+
           nix.settings = {
             substituters = config.niks3.substituters;
             trusted-public-keys = config.niks3.trustedPublicKeys;
+          } // lib.optionalAttrs (config.niks3.netrcFile != null) {
+            netrc-file = config.niks3.netrcFile;
           };
+        };
+      };
 
-          determinateNix = (
-            lib.mkIf (host.hasAspect dotfiles-modules.determinate) {
-              customSettings = {
-                extra-substituters = config.niks3.substituters;
-                extra-trusted-public-keys = config.niks3.trustedPublicKeys;
-              };
-            }
-          );
+    # The determinate mirroring must live in the `darwin` class, not `os`:
+    # `determinateNix` is a nix-darwin-only option, and `os` forwards to NixOS
+    # too, where referencing it fails with "option does not exist" even under a
+    # false `mkIf`.
+    darwin =
+      {
+        host,
+        config,
+        ...
+      }:
+      {
+        config = lib.mkIf (host.hasAspect dotfiles-modules.determinate) {
+          determinateNix = {
+            customSettings = {
+              extra-substituters = config.niks3.substituters;
+              extra-trusted-public-keys = config.niks3.trustedPublicKeys;
+            };
+
+            # Determinate Nixd reads extra netrc files from
+            # `additionalNetrcSources`; it deliberately lists `netrc-file` as a
+            # disallowed `customSettings` key (and nix-darwin's own
+            # `nix.settings` is disabled under determinate), so this is the
+            # supported way to make the daemon read the token.
+            determinateNixd.authentication.additionalNetrcSources =
+              lib.optionals (config.niks3.netrcFile != null) [ config.niks3.netrcFile ];
+          };
         };
       };
   };
