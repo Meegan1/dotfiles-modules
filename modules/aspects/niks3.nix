@@ -125,6 +125,18 @@
           # NixOS and plain nix-darwin; under determinate nix-darwin the daemon
           # ignores `nix.settings`, so the block below mirrors it instead.
           {
+            # On Determinate Nix for NixOS this deliberately keeps `netrc-file`
+            # rather than moving the netrc into nixd's
+            # `/etc/determinate/config.json` (`authentication.additionalNetrcSources`).
+            # nixd reads those sources only once, at daemon boot, and
+            # `niks3-login` rewrites this netrc every few minutes as the
+            # short-lived OIDC token rotates — so the merged copy would go
+            # stale and niks3 reads would 401 until the daemon restarted.
+            # Upstream: DeterminateSystems/determinate#183 (open). The merged
+            # nixd netrc is also world-readable, which a cache token should
+            # not be. The nix-darwin branch below *does* use nixd's option,
+            # because there the netrc is seeded once at activation and is not
+            # rotated on a timer.
             nix.settings = {
               extra-substituters = config.niks3.substituters;
               extra-trusted-public-keys = config.niks3.trustedPublicKeys;
