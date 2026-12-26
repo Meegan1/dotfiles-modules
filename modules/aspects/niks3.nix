@@ -9,6 +9,10 @@
   flake-file.inputs.niks3-flake.url = lib.mkDefault "github:motion-12/niks3-flake";
 
   dotfiles-modules.niks3 = {
+    # Schedules the refresh with the library's home-manager module (systemd user
+    # timer on Linux, launchd agent on Darwin) and puts `niks3-login` on $PATH.
+    # `manageNixConf = false`: the OS section below owns `nix.conf`, and on
+    # determinate home-manager may not manage it.
     homeManager =
       {
         pkgs,
@@ -18,10 +22,9 @@
       }:
       let
         # The static CLI token is optional. Cache *reads* authenticate through
-        # the per-user Keycloak netrc that the `niks3-flake` timer below keeps
-        # fresh (no secret involved); the sops token + `serverUrl` only drive
-        # the `niks3` CLI itself (`push`/`gc`). So add those CLI bits only when
-        # both are present, and otherwise still enable the timer.
+        # the per-user OIDC netrc that the scheduler keeps fresh (no secret
+        # involved); the sops token + `serverUrl` only drive the `niks3` CLI
+        # itself (`push`/`gc`). So add those CLI bits only when both are present.
         hasNiks3Cli =
           inputs ? niks3
           && osConfig ? sops
@@ -44,15 +47,16 @@
           config.lib.file.mkOutOfStoreSymlink osConfig.sops.secrets."niks3-auth-token".path;
       }
       // lib.optionalAttrs (inputs ? niks3-flake) {
-        # Keep the netrc token fresh. `manageNixConf = false`: letting
-        # home-manager write `nix.conf` breaks on determinate (its
-        # home-manager module pins `nix.package = null`, and home-manager
-        # refuses to generate `nix.conf` while the package is null). The OS
-        # section below points Nix/the determinate daemon at the netrc instead.
         imports = [ inputs.niks3-flake.homeManagerModules.default ];
         services.niks3-login = {
           enable = true;
           manageNixConf = false;
+          inherit (osConfig.niks3)
+            issuer
+            clientId
+            host
+            netrcFile
+            ;
         };
       };
 
@@ -70,10 +74,24 @@
             default = null;
             description = ''
               NIKS3 server URL used by the `niks3` CLI (`push`/`gc`). Optional:
-              cache reads authenticate through the per-user Keycloak netrc, so
-              only the CLI needs this together with the `niks3-auth-token`
-              secret.
+              cache reads authenticate through the per-user OIDC netrc, so only
+              the CLI needs this together with the `niks3-auth-token` secret.
             '';
+          };
+
+          issuer = lib.mkOption {
+            type = lib.types.str;
+            description = "OIDC issuer URL (the provider realm) the login uses.";
+          };
+
+          clientId = lib.mkOption {
+            type = lib.types.str;
+            description = "OIDC client id used for the device-code flow.";
+          };
+
+          host = lib.mkOption {
+            type = lib.types.str;
+            description = "Cache host the netrc `machine` entry is written for.";
           };
 
           substituters = lib.mkOption {
@@ -99,36 +117,41 @@
           };
         };
 
-        config = {
-          # The home-manager `niks3-login` scheduler above writes its token to
-          # `${XDG_CONFIG_HOME:-$HOME/.config}/nix/netrc`. Point the OS Nix at
-          # the same file. Derive `<home>` from den's `host`/`user` context
-          # (same rule as `den.batteries.define-user`), NOT from
-          # `config.users.users`: NixOS's nix module derives `users.users` from
-          # `nix.settings`, so reading the account here would make
-          # `nix.settings.netrc-file` self-referential (infinite recursion).
-          niks3.netrcFile =
-            lib.mkDefault "${if host.class == "darwin" then "/Users" else "/home"}/${user.userName}/.config/nix/netrc";
-
+        config = lib.mkMerge [
           # Additive, so the niks3 cache composes with the host defaults
           # (`cache.nixos.org` + its signing key): a plain `substituters` /
-          # `trusted-public-keys` assignment here would replace them.
-          nix.settings = {
-            extra-substituters = config.niks3.substituters;
-            extra-trusted-public-keys = config.niks3.trustedPublicKeys;
-          } // lib.optionalAttrs (config.niks3.netrcFile != null) {
-            netrc-file = config.niks3.netrcFile;
-          };
-        };
+          # `trusted-public-keys` assignment here would replace them. Active on
+          # NixOS and plain nix-darwin; under determinate nix-darwin this is
+          # inert — the `niks3-determinate` aspect below mirrors it instead.
+          {
+            nix.settings = {
+              extra-substituters = config.niks3.substituters;
+              extra-trusted-public-keys = config.niks3.trustedPublicKeys;
+            } // lib.optionalAttrs (config.niks3.netrcFile != null) {
+              netrc-file = config.niks3.netrcFile;
+            };
+          }
+
+          # Derive `<home>` from den's `host`/`user` context (same rule as
+          # `den.batteries.define-user`), NOT from `config.users.users`: the nix
+          # module derives `users.users` from `nix.settings`, so reading the
+          # account here would make `nix.settings.netrc-file` self-referential
+          # (infinite recursion).
+          {
+            niks3.netrcFile =
+              lib.mkDefault "${if host.class == "darwin" then "/Users" else "/home"}/${user.userName}/.config/nix/netrc";
+          }
+        ];
       };
 
-    # The determinate mirroring must live in the `darwin` class, not `os`:
-    # `determinateNix` is a nix-darwin-only option, and `os` forwards to NixOS
-    # too, where referencing it fails with "option does not exist" even under a
-    # false `mkIf`.
+    # Darwin-only: seed the netrc at activation. Determinate Nixd refuses to
+    # start if a listed netrc is missing, and the netrc is written by a runtime
+    # user process. Named activation scripts are not run on their own — a built-in
+    # script must source them — so `niks3-netrc` is hooked into `launchd`, which
+    # runs after user creation and before launchd loads the daemon. `[ ! -e ]`
+    # keeps an existing token: `niks3-login` replaces the file via `mktemp`+`mv`.
     darwin =
       {
-        host,
         user,
         config,
         ...
@@ -136,49 +159,41 @@
       let
         netrcFile = config.niks3.netrcFile;
       in
+      lib.mkIf (netrcFile != null) {
+        system.activationScripts = {
+          niks3-netrc.text = ''
+            netrc=${lib.escapeShellArg netrcFile}
+            if [ ! -e "$netrc" ]; then
+              /usr/bin/install -d -o ${user.userName} -m 700 "$(dirname "$netrc")"
+              /usr/bin/install -o ${user.userName} -m 600 /dev/null "$netrc"
+            fi
+          '';
+
+          launchd.text = lib.mkBefore ''
+            ${config.system.activationScripts.niks3-netrc.source}
+          '';
+        };
+      };
+  };
+
+  # Determinate-only wiring. Kept in its own aspect (opt-in on determinate
+  # hosts) because it names `determinateNix`, which does not exist on a plain
+  # nix-darwin host, and den does not let an aspect reference an option that
+  # may be absent. Determinate ignores nix-darwin's `nix.settings`, so the
+  # cache is mirrored here and the netrc listed in `additionalNetrcSources`
+  # (note the nesting — `determinateNixd` is a sub-option of `determinateNix`).
+  dotfiles-modules.niks3-determinate = {
+    darwin =
+      { config, ... }:
       {
-        config = lib.mkMerge [
-          # Determinate Nixd refuses to start if any `additionalNetrcSources`
-          # entry is missing, and the netrc is written by a runtime user
-          # process, so seed an empty, user-owned (0600) file at activation.
-          # Named activation scripts are not run on their own — a built-in
-          # script must source them — so `niks3-netrc` is hooked into
-          # `launchd`, which runs after user creation and before launchd loads
-          # the daemon. `[ ! -e ]` keeps an existing token: `niks3-login`
-          # replaces the file via `mktemp`+`mv`.
-          (lib.mkIf (netrcFile != null) {
-            system.activationScripts = {
-              niks3-netrc.text = ''
-                netrc=${lib.escapeShellArg netrcFile}
-                if [ ! -e "$netrc" ]; then
-                  /usr/bin/install -d -o ${user.userName} -m 700 "$(dirname "$netrc")"
-                  /usr/bin/install -o ${user.userName} -m 600 /dev/null "$netrc"
-                fi
-              '';
-
-              launchd.text = lib.mkBefore ''
-                ${config.system.activationScripts.niks3-netrc.source}
-              '';
-            };
-          })
-
-          (lib.mkIf (host.hasAspect dotfiles-modules.determinate) {
-            determinateNix = {
-              customSettings = {
-                extra-substituters = config.niks3.substituters;
-                extra-trusted-public-keys = config.niks3.trustedPublicKeys;
-              };
-
-              # Determinate Nixd reads extra netrc files from
-              # `additionalNetrcSources`; it deliberately lists `netrc-file` as
-              # a disallowed `customSettings` key (and nix-darwin's own
-              # `nix.settings` is disabled under determinate), so this is the
-              # supported way to make the daemon read the token.
-              determinateNixd.authentication.additionalNetrcSources =
-                lib.optionals (netrcFile != null) [ netrcFile ];
-            };
-          })
-        ];
+        determinateNix = {
+          customSettings = {
+            extra-substituters = config.niks3.substituters;
+            extra-trusted-public-keys = config.niks3.trustedPublicKeys;
+          };
+          determinateNixd.authentication.additionalNetrcSources =
+            lib.optionals (config.niks3.netrcFile != null) [ config.niks3.netrcFile ];
+        };
       };
   };
 }

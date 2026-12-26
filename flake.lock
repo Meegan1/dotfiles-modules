@@ -1314,11 +1314,11 @@
         "nixpkgs": "nixpkgs_6"
       },
       "locked": {
-        "lastModified": 1798303112,
-        "narHash": "sha256-83w08oKj+GeX0I94FVNtKYqH+U47FtddYID2gG90tSM=",
+        "lastModified": 1798312817,
+        "narHash": "sha256-7ECDrDBJCSJddZYPCiPd5skCJ8F032eZKZUxisocCr8=",
         "owner": "motion-12",
         "repo": "niks3-flake",
-        "rev": "719c1794cdc43e9977e46e1ad0684e55769d8f79",
+        "rev": "8e0d488f0c617b5f20dfb7dda1dacbe97c8c4989",
         "type": "github"
       },
       "original": {
