@@ -65,6 +65,7 @@
         host,
         user,
         config,
+        options,
         ...
       }:
       {
@@ -121,8 +122,8 @@
           # Additive, so the niks3 cache composes with the host defaults
           # (`cache.nixos.org` + its signing key): a plain `substituters` /
           # `trusted-public-keys` assignment here would replace them. Active on
-          # NixOS and plain nix-darwin; under determinate nix-darwin this is
-          # inert — the `niks3-determinate` aspect below mirrors it instead.
+          # NixOS and plain nix-darwin; under determinate nix-darwin the daemon
+          # ignores `nix.settings`, so the block below mirrors it instead.
           {
             nix.settings = {
               extra-substituters = config.niks3.substituters;
@@ -141,6 +142,31 @@
             niks3.netrcFile =
               lib.mkDefault "${if host.class == "darwin" then "/Users" else "/home"}/${user.userName}/.config/nix/netrc";
           }
+
+          # Determinate Nix ignores nix-darwin's `nix.settings` (its daemon reads
+          # `determinateNix.customSettings`), so mirror the cache there and list
+          # the netrc in `additionalNetrcSources` (note the nesting —
+          # `determinateNixd` is a sub-option of `determinateNix`; it also
+          # rejects `netrc-file` as a `customSettings` key).
+          #
+          # Gated on the option existing rather than split into a separate
+          # opt-in aspect. `lib.optionalAttrs` (not `mkIf`) is what makes that
+          # safe: `mkIf` still registers the definition path when its condition
+          # is false, so a plain nix-darwin host would fail with "The option
+          # `determinateNix' does not exist"; `optionalAttrs` drops the
+          # attribute before the module system sees it. And the probe must use
+          # `options` (the declaration tree), never `config` — `config` is
+          # self-referential and recurses.
+          (lib.optionalAttrs (options ? determinateNix) {
+            determinateNix = {
+              customSettings = {
+                extra-substituters = config.niks3.substituters;
+                extra-trusted-public-keys = config.niks3.trustedPublicKeys;
+              };
+              determinateNixd.authentication.additionalNetrcSources =
+                lib.optionals (config.niks3.netrcFile != null) [ config.niks3.netrcFile ];
+            };
+          })
         ];
       };
 
@@ -172,27 +198,6 @@
           launchd.text = lib.mkBefore ''
             ${config.system.activationScripts.niks3-netrc.source}
           '';
-        };
-      };
-  };
-
-  # Determinate-only wiring. Kept in its own aspect (opt-in on determinate
-  # hosts) because it names `determinateNix`, which does not exist on a plain
-  # nix-darwin host, and den does not let an aspect reference an option that
-  # may be absent. Determinate ignores nix-darwin's `nix.settings`, so the
-  # cache is mirrored here and the netrc listed in `additionalNetrcSources`
-  # (note the nesting — `determinateNixd` is a sub-option of `determinateNix`).
-  dotfiles-modules.niks3-determinate = {
-    darwin =
-      { config, ... }:
-      {
-        determinateNix = {
-          customSettings = {
-            extra-substituters = config.niks3.substituters;
-            extra-trusted-public-keys = config.niks3.trustedPublicKeys;
-          };
-          determinateNixd.authentication.additionalNetrcSources =
-            lib.optionals (config.niks3.netrcFile != null) [ config.niks3.netrcFile ];
         };
       };
   };
