@@ -57,9 +57,16 @@
             subs-fallback = "no";
 
             # HDR
+            # Keep target-colorspace-hint = "no" on Wayland + NVIDIA: mpv 0.42
+            # + the NVIDIA Vulkan WSI + Hyprland's wp_color_manager_v1 protocol
+            # hit a fatal "CM Surface already exists" when mpv asks the display
+            # for its colorspace after an idle/pseudo-gui window exists and a
+            # file is then loaded (copy-paste / app launcher), making mpv quit.
+            # "yes"/"auto" trigger it; "no" lets libplacebo tone-map instead.
+            # See mpv-player/mpv#18868 and hyprwm/Hyprland#16998.
             vo = "gpu-next";
             gpu-api = "vulkan";
-            target-colorspace-hint = "true";
+            target-colorspace-hint = "no";
             hdr-compute-peak = "yes";
           };
         };
