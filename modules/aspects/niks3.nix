@@ -128,26 +128,56 @@
     darwin =
       {
         host,
+        user,
         config,
         ...
       }:
+      let
+        netrcFile = config.niks3.netrcFile;
+      in
       {
-        config = lib.mkIf (host.hasAspect dotfiles-modules.determinate) {
-          determinateNix = {
-            customSettings = {
-              extra-substituters = config.niks3.substituters;
-              extra-trusted-public-keys = config.niks3.trustedPublicKeys;
-            };
+        config = lib.mkMerge [
+          # Determinate Nixd refuses to start if any `additionalNetrcSources`
+          # entry is missing, and the netrc is written by a runtime user
+          # process, so seed an empty, user-owned (0600) file at activation.
+          # Named activation scripts are not run on their own — a built-in
+          # script must source them — so `niks3-netrc` is hooked into
+          # `launchd`, which runs after user creation and before launchd loads
+          # the daemon. `[ ! -e ]` keeps an existing token: `niks3-login`
+          # replaces the file via `mktemp`+`mv`.
+          (lib.mkIf (netrcFile != null) {
+            system.activationScripts = {
+              niks3-netrc.text = ''
+                netrc=${lib.escapeShellArg netrcFile}
+                if [ ! -e "$netrc" ]; then
+                  /usr/bin/install -d -o ${user.userName} -m 700 "$(dirname "$netrc")"
+                  /usr/bin/install -o ${user.userName} -m 600 /dev/null "$netrc"
+                fi
+              '';
 
-            # Determinate Nixd reads extra netrc files from
-            # `additionalNetrcSources`; it deliberately lists `netrc-file` as a
-            # disallowed `customSettings` key (and nix-darwin's own
-            # `nix.settings` is disabled under determinate), so this is the
-            # supported way to make the daemon read the token.
-            determinateNixd.authentication.additionalNetrcSources =
-              lib.optionals (config.niks3.netrcFile != null) [ config.niks3.netrcFile ];
-          };
-        };
+              launchd.text = lib.mkBefore ''
+                ${config.system.activationScripts.niks3-netrc.source}
+              '';
+            };
+          })
+
+          (lib.mkIf (host.hasAspect dotfiles-modules.determinate) {
+            determinateNix = {
+              customSettings = {
+                extra-substituters = config.niks3.substituters;
+                extra-trusted-public-keys = config.niks3.trustedPublicKeys;
+              };
+
+              # Determinate Nixd reads extra netrc files from
+              # `additionalNetrcSources`; it deliberately lists `netrc-file` as
+              # a disallowed `customSettings` key (and nix-darwin's own
+              # `nix.settings` is disabled under determinate), so this is the
+              # supported way to make the daemon read the token.
+              determinateNixd.authentication.additionalNetrcSources =
+                lib.optionals (netrcFile != null) [ netrcFile ];
+            };
+          })
+        ];
       };
   };
 }
