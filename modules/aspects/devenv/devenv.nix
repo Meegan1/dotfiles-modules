@@ -14,20 +14,33 @@
       };
     };
 
-    # Plain nix.settings only: on determinate-managed darwin hosts the
-    # daemon reads determinateNix.customSettings, which this aspect cannot
-    # set — an if-gated value still registers the definition path (and
-    # throws when the determinate aspect is absent), and probing the
-    # option tree recurses. Determinate-managed darwin hosts must mirror
-    # this cache into determinateNix.customSettings host-side instead
-    # (see the niks3 aspect's host-mirror pattern and the fleet's
-    # artemis host aspect).
-    darwin = {
-      nix.settings = {
-        extra-substituters = [ "https://devenv.cachix.org" ];
-        extra-trusted-public-keys = [ "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=" ];
+    # NixOS and plain nix-darwin read the cache through `nix.settings`;
+    # determinate-managed darwin hosts read `determinateNix.customSettings`, so
+    # mirror it there too. Detected by the option existing rather than split
+    # into a separate opt-in aspect:
+    #   - `lib.optionalAttrs`, not `mkIf` — `mkIf` still registers the
+    #     definition path when its condition is false, aborting a plain host;
+    #   - probe `options`, not `config` (which is self-referential);
+    #   - return the explicit `{ config = ...; }` module shape — a bare config
+    #     attrset makes den evaluate the `options` module argument recursively.
+    # The first two are explained in full in the niks3 aspect.
+    darwin =
+      { options, ... }:
+      {
+        config =
+          {
+            nix.settings = {
+              extra-substituters = [ "https://devenv.cachix.org" ];
+              extra-trusted-public-keys = [ "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=" ];
+            };
+          }
+          // lib.optionalAttrs (options ? determinateNix) {
+            determinateNix.customSettings = {
+              extra-substituters = [ "https://devenv.cachix.org" ];
+              extra-trusted-public-keys = [ "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=" ];
+            };
+          };
       };
-    };
 
     homeManager =
       { pkgs, ... }: # home-manager module args
