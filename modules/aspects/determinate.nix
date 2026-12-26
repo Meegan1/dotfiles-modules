@@ -5,7 +5,7 @@
 }:
 let
   description = ''
-    Enable Determinate Nix on NixOS hosts.
+    Enable Determinate Nix (NixOS and nix-darwin).
   '';
 
   determinate = {
@@ -15,6 +15,22 @@ let
     # Section bodies are lazy functions, so forcing them during flake-file
     # generation is safe even before the consumer has the input; the
     # module-level `flake-file.inputs` declaration below adds it.
+    nixos = { ... }: {
+      imports = [ inputs.determinate.nixosModules.default ];
+
+      # The module forces `nix.package` to Determinate Nix and runs the
+      # daemon as `determinate-nixd`. `determinate.enable` already defaults
+      # to true, but set it so the intent survives a future default change.
+      #
+      # NOTE: the *first* switch must reach Determinate's cache or Nix is
+      # built from source (~30min). Pass:
+      #   --option extra-substituters https://install.determinate.systems
+      #   --option extra-trusted-public-keys cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM=
+      # Once on Determinate Nix >= 3.6.0 that substituter is configured for
+      # you, so later switches need no extra flags.
+      determinate.enable = true;
+    };
+
     darwin = { ... }: {
       imports = [ inputs.determinate.darwinModules.default ];
 
