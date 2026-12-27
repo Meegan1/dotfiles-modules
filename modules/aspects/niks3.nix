@@ -16,6 +16,7 @@
     homeManager =
       {
         pkgs,
+        lib,
         osConfig,
         config,
         ...
@@ -111,6 +112,62 @@
           # (which is just the old file, token line and all).
           extraOptions = "!include ${config.home.homeDirectory}/.config/nix/access-tokens.conf";
         };
+
+        # Pointing the daemon at *our* netrc hides nixd's, and nixd's is where
+        # its non-niks3 credentials live: `/etc/nix/nix.conf` lists
+        # `cache.flakehub.com`/`edge.cache.flakehub.com` as substituters and
+        # authenticates them from `/nix/var/determinate/netrc`. With our
+        # `netrc-file` override the daemon stops reading that file on our
+        # connections, so FlakeHub Cache 401s and Nix disables it. Ours has to
+        # be a superset of nixd's.
+        #
+        # The merge cannot happen in config: Nix has a single `netrc-file`, and
+        # nix.conf's `!include` parses its input as nix.conf, not as netrc
+        # (`machine ...` is a syntax error there). So it is performed here, at
+        # every switch. Append-only and block-aware — a machine block already
+        # present is never rewritten, so the niks3 token `niks3-login` just
+        # rotated is left alone. Idempotent, and a no-op once nixd's blocks are
+        # in place.
+        #
+        # `niks3-login` replaces the file via `mktemp`+`mv` every few minutes,
+        # so a refresh landing inside the read/append window can drop an
+        # append; the next switch re-adds it. That only matters right after a
+        # FlakeHub re-login or token rotation, which is exactly what this
+        # heals.
+        home.activation.niks3NetrcMerge = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          src=/nix/var/determinate/netrc
+          dst=${lib.escapeShellArg osConfig.niks3.netrcFile}
+
+          if [ -r "$src" ]; then
+            # The daemon reads $dst on every request; make sure it exists and
+            # stays private. (The darwin activation seeds it too.)
+            if [ ! -e "$dst" ]; then
+              ${pkgs.coreutils}/bin/install -d -m 700 "$(${pkgs.coreutils}/bin/dirname "$dst")"
+              ${pkgs.coreutils}/bin/install -m 600 /dev/null "$dst"
+            fi
+
+            # Blocks in $src whose `machine` name is absent from $dst.
+            missing=$(
+              ${pkgs.gawk}/bin/awk '
+                FILENAME == ARGV[1] {
+                  for (i = 1; i < NF; i++) if ($i == "machine") have[$(i + 1)] = 1
+                  next
+                }
+                /^[[:space:]]*machine[[:space:]]/ {
+                  name = $2
+                  emit = !have[name]
+                  if (emit) have[name] = 1
+                }
+                emit { print }
+              ' "$dst" "$src"
+            )
+
+            if [ -n "$missing" ]; then
+              printf '%s\n' "$missing" >> "$dst"
+              ${pkgs.coreutils}/bin/chmod 600 "$dst"
+            fi
+          fi
+        '';
       };
 
     os =
